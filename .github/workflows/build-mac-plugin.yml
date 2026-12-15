@@ -35,7 +35,10 @@ jobs:
                       target.mkdir(parents=True, exist_ok=True)
                   else:
                       target.parent.mkdir(parents=True, exist_ok=True)
-                      target.write_bytes(archive.read(entry))
+                      data = archive.read(entry)
+                      if name == 'yarn.lock':
+                          data = data.rstrip() + bytes([10])
+                      target.write_bytes(data)
           PY
       - name: Enable project package manager
         run: npm install --global corepack
