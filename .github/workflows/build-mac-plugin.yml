@@ -20,7 +20,23 @@ jobs:
         with:
           node-version: '22'
       - name: Extract plugin source
-        run: unzip -q touchstrip-plugin-source.zip -d touchstrip-plugin
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib
+          root = pathlib.Path('touchstrip-plugin').resolve()
+          root.mkdir(exist_ok=True)
+          with zipfile.ZipFile('touchstrip-plugin-source.zip') as archive:
+              for entry in archive.infolist():
+                  name = entry.filename.replace(chr(92), '/')
+                  target = (root / name).resolve()
+                  if not target.is_relative_to(root):
+                      raise ValueError('Invalid archive path')
+                  if name.endswith('/'):
+                      target.mkdir(parents=True, exist_ok=True)
+                  else:
+                      target.parent.mkdir(parents=True, exist_ok=True)
+                      target.write_bytes(archive.read(entry))
+          PY
       - name: Enable project package manager
         run: npm install --global corepack
       - name: Build importable plugin
