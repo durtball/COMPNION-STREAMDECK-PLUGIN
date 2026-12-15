@@ -1,0 +1,36 @@
+name: Build M3 Companion Plugin
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [touchstrip-plugin-source.zip, .github/workflows/build-mac-plugin.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '22'
+      - name: Extract plugin source
+        run: unzip -q touchstrip-plugin-source.zip -d touchstrip-plugin
+      - name: Enable project package manager
+        run: npm install --global corepack
+      - name: Build importable plugin
+        working-directory: touchstrip-plugin
+        run: node tools/build-plugin.mjs
+      - name: Test Mac media decoding
+        working-directory: touchstrip-plugin
+        env:
+          FFMPEG_PATH: ${{ github.workspace }}/touchstrip-plugin/bin/darwin-arm64/ffmpeg
+          FFPROBE_PATH: ${{ github.workspace }}/touchstrip-plugin/bin/darwin-arm64/ffprobe
+        run: node --test test/*.test.mjs
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Companion-5.1.3-M3-Installable-Plugin
+          path: touchstrip-plugin/StreamDeck-TouchStrip-Companion-5.1.3-Mac-AppleSilicon.tgz
+          if-no-files-found: error
+          retention-days: 14
